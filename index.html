@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Swift Fix Plumbing | Plumber · SE London</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:      #0f2340;
+      --navy-mid:  #1a3a5c;
+      --navy-lt:   #264d78;
+      --orange:    #f05a1a;
+      --orange-lt: #f57b47;
+      --white:     #ffffff;
+      --off-white: #f4f7fa;
+      --grey:      #6b7e94;
+      --light:     #e8eff6;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--off-white);
+      color: var(--navy);
+      overflow-x: hidden;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: var(--navy);
+      padding: 0 3rem;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      text-decoration: none;
+    }
+
+    .nav-logo-icon {
+      width: 38px;
+      height: 38px;
+      background: var(--orange);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .nav-logo-text {
+      font-family: 'Barlow', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--white);
+      line-height: 1;
+    }
+
+    .nav-logo-text span { color: var(--orange); }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: rgba(255,255,255,0.7);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--white); }
+
+    .nav-cta {
+      background: var(--orange) !important;
+      color: var(--white) !important;
+      padding: 0.55rem 1.4rem;
+      border-radius: 6px;
+      font-weight: 700 !important;
+      transition: background 0.2s !important;
+    }
+
+    .nav-cta:hover { background: var(--orange-lt) !important; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      padding-top: 70px;
+      display: flex;
+      align-items: center;
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 60%, #1c4060 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(240,90,26,0.12) 0%, transparent 70%);
+      right: -100px;
+      top: -100px;
+    }
+
+    .hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .hero-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 4rem 3rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+      width: 100%;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(240,90,26,0.15);
+      color: var(--orange-lt);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.4rem 1rem;
+      border-radius: 4px;
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(240,90,26,0.3);
+    }
+
+    h1 {
+      font-family: 'Barlow', sans-serif;
+      font-size: clamp(2.6rem, 4.5vw, 4.2rem);
+      font-weight: 800;
+      line-height: 1.08;
+      color: var(--white);
+      margin-bottom: 1.5rem;
+    }
+
+    h1 .highlight {
+      color: var(--orange);
+    }
+
+    .hero-sub {
+      font-size: 1.05rem;
+      font-weight: 400;
+      line-height: 1.8;
+      color: rgba(255,255,255,0.65);
+      margin-bottom: 2.5rem;
+      max-width: 480px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 1rem 2.2rem;
+      background: var(--orange);
+      color: var(--white);
+      font-family: 'Barlow', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 6px;
+      box-shadow: 0 6px 20px rgba(240,90,26,0.4);
+      transition: all 0.25s;
+    }
+
+    .btn-primary:hover {
+      background: var(--orange-lt);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(240,90,26,0.45);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 1rem 2.2rem;
+      background: transparent;
+      color: var(--white);
+      font-family: 'Barlow', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 6px;
+      border: 2px solid rgba(255,255,255,0.3);
+      transition: all 0.25s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--white);
+      background: rgba(255,255,255,0.06);
+    }
+
+    /* Hero visual */
+    .hero-visual {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .hero-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      animation: float 4s ease-in-out infinite;
+    }
+
+    .hero-card:nth-child(2) { animation-delay: -1.5s; }
+    .hero-card:nth-child(3) { animation-delay: -3s; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .hero-card-icon {
+      font-size: 2.4rem;
+      flex-shrink: 0;
+    }
+
+    .hero-card-text strong {
+      display: block;
+      font-family: 'Barlow', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--white);
+      margin-bottom: 0.2rem;
+    }
+
+    .hero-card-text span {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.55);
+    }
+
+    .hero-card-badge {
+      margin-left: auto;
+      background: var(--orange);
+      color: var(--white);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.25rem 0.7rem;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    /* ── TRUST STRIP ── */
+    .trust-strip {
+      background: var(--orange);
+      padding: 1.1rem 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3rem;
+      flex-wrap: wrap;
+    }
+
+    .trust-item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: rgba(255,255,255,0.92);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .trust-item .icon { font-size: 1.1rem; }
+
+    /* ── SERVICES ── */
+    #services {
+      padding: 6rem 3rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--orange);
+      margin-bottom: 0.8rem;
+    }
+
+    h2 {
+      font-family: 'Barlow', sans-serif;
+      font-size: clamp(2rem, 3vw, 2.8rem);
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.15;
+      margin-bottom: 1rem;
+    }
+
+    .section-intro {
+      font-size: 1rem;
+      font-weight: 400;
+      line-height: 1.8;
+      color: var(--grey);
+      max-width: 560px;
+      margin-bottom: 3.5rem;
+    }
+
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+
+    .service-card {
+      background: var(--white);
+      border-radius: 12px;
+      padding: 2rem;
+      border: 2px solid transparent;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .service-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--gradient);
+    }
+
+    .service-card:hover {
+      border-color: var(--orange);
+      transform: translateY(-5px);
+      box-shadow: 0 16px 40px rgba(15,35,64,0.1);
+    }
+
+    .service-emoji {
+      font-size: 2.4rem;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    .service-card h3 {
+      font-family: 'Barlow', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 0.5rem;
+    }
+
+    .service-card p {
+      font-size: 0.88rem;
+      line-height: 1.7;
+      color: var(--grey);
+      margin-bottom: 1rem;
+    }
+
+    .service-price {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--orange);
+      background: rgba(240,90,26,0.08);
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+    }
+
+    /* ── WHY US ── */
+    #about {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+      padding: 6rem 3rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #about::before {
+      content: '🔧';
+      position: absolute;
+      font-size: 18rem;
+      right: -2rem;
+      bottom: -4rem;
+      opacity: 0.04;
+      line-height: 1;
+    }
+
+    .about-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: center;
+    }
+
+    #about .section-label { color: var(--orange-lt); }
+    #about h2 { color: var(--white); }
+    #about .section-intro { color: rgba(255,255,255,0.6); max-width: none; }
+
+    .perks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+      margin-top: 2rem;
+    }
+
+    .perk {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 1.2rem;
+      display: flex;
+      gap: 0.8rem;
+      align-items: flex-start;
+    }
+
+    .perk-icon { font-size: 1.4rem; flex-shrink: 0; }
+
+    .perk-text strong {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 0.2rem;
+    }
+
+    .perk-text span {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.5);
+      line-height: 1.5;
+    }
+
+    .about-right { position: relative; }
+
+    .about-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 2.5rem;
+      text-align: center;
+    }
+
+    .about-big-emoji {
+      font-size: 5rem;
+      display: block;
+      margin-bottom: 1.2rem;
+    }
+
+    .about-card p {
+      font-size: 1rem;
+      font-style: italic;
+      color: rgba(255,255,255,0.75);
+      line-height: 1.7;
+      margin-bottom: 1.5rem;
+    }
+
+    .star-row {
+      font-size: 1.2rem;
+      color: var(--orange-lt);
+      letter-spacing: 0.2em;
+      margin-bottom: 0.6rem;
+    }
+
+    .review-attribution {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.4);
+    }
+
+    /* ── CONTACT ── */
+    #contact {
+      padding: 6rem 3rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: start;
+    }
+
+    .contact-info h2 { margin-bottom: 0.8rem; }
+    .contact-info .section-intro { margin-bottom: 2rem; }
+
+    .info-list { list-style: none; }
+
+    .info-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1rem 0;
+      border-bottom: 1px solid rgba(15,35,64,0.08);
+      font-size: 0.95rem;
+    }
+
+    .info-list .info-icon {
+      width: 40px;
+      height: 40px;
+      background: rgba(240,90,26,0.1);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .info-list strong {
+      display: block;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 0.2rem;
+    }
+
+    .info-list span { color: var(--grey); font-size: 0.88rem; }
+
+    .info-list a {
+      color: var(--orange);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .hours-table {
+      background: var(--white);
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 6px 30px rgba(15,35,64,0.07);
+    }
+
+    .hours-table h3 {
+      font-family: 'Barlow', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .hours-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.65rem 0;
+      border-bottom: 1px solid rgba(15,35,64,0.06);
+      font-size: 0.9rem;
+    }
+
+    .hours-row:last-child { border-bottom: none; }
+    .hours-row .day { font-weight: 600; color: var(--navy); }
+    .hours-row .time { color: var(--orange); font-weight: 700; }
+    .hours-row .emergency { color: var(--orange); font-weight: 700; font-size: 0.82rem; }
+    .hours-row .closed { color: #ccc; }
+
+    .cta-box {
+      margin-top: 2rem;
+      background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--white);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .cta-box p {
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+      opacity: 0.8;
+    }
+
+    .cta-box a {
+      display: inline-block;
+      background: var(--orange);
+      color: var(--white);
+      font-family: 'Barlow', sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 0.75rem 2rem;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .cta-box a:hover {
+      background: var(--orange-lt);
+      transform: translateY(-2px);
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--navy);
+      padding: 2rem 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      border-top: 3px solid var(--orange);
+    }
+
+    .footer-logo {
+      font-family: 'Barlow', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--white);
+    }
+
+    .footer-logo span { color: var(--orange); }
+
+    .footer-copy {
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.35);
+    }
+
+    /* ── ANIMATIONS ── */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    .fade-up.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 860px) {
+      nav { padding: 0 1.5rem; }
+      .nav-links { display: none; }
+
+      .hero-inner {
+        grid-template-columns: 1fr;
+        text-align: center;
+        padding: 3rem 1.5rem;
+        gap: 2.5rem;
+      }
+      .hero-sub { margin: 0 auto 2rem; }
+      .hero-actions { justify-content: center; }
+
+      .trust-strip { gap: 1.5rem; padding: 1rem; }
+
+      #services { padding: 4rem 1.5rem; }
+      .services-grid { grid-template-columns: 1fr; }
+
+      #about { padding: 4rem 1.5rem; }
+      .about-inner { grid-template-columns: 1fr; gap: 3rem; }
+      .perks { grid-template-columns: 1fr; }
+
+      #contact { grid-template-columns: 1fr; padding: 4rem 1.5rem; gap: 3rem; }
+
+      footer { padding: 1.5rem; flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-icon">🔧</div>
+    <span class="nav-logo-text">Swift <span>Fix</span></span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#services">Services</a></li>
+    <li><a href="#about">Why Us</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="tel:07700900000" class="nav-cta">📞 Free Quote</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="hero-badge">🔧 Plumbing · SE London</div>
+      <div style="display:inline-flex;align-items:center;gap:0.4rem;margin-bottom:1.2rem;font-size:0.9rem;font-weight:600;color:var(--orange-lt);">
+        ★★★★★ <span style="color:rgba(255,255,255,0.7);">4.8 on Google (62 reviews)</span>
+      </div>
+      <h1>Fast, reliable plumbing <span class="highlight">you can count on</span></h1>
+      <p class="hero-sub">Local plumbers serving SE London. From emergency call-outs to full bathroom installations — honest quotes, quality work, no drama.</p>
+      <div class="hero-actions">
+        <a href="tel:07700900000" class="btn-primary">📞 Call for a Free Quote</a>
+        <a href="#services" class="btn-secondary">Our Services</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-card fade-up">
+        <div class="hero-card-icon">🚨</div>
+        <div class="hero-card-text">
+          <strong>Emergency Call-Out</strong>
+          <span>Burst pipes, leaks, no hot water</span>
+        </div>
+        <div class="hero-card-badge">Same Day</div>
+      </div>
+      <div class="hero-card fade-up" style="transition-delay:0.1s">
+        <div class="hero-card-icon">🔥</div>
+        <div class="hero-card-text">
+          <strong>Boiler Service &amp; Repair</strong>
+          <span>Gas Safe registered engineers</span>
+        </div>
+        <div class="hero-card-badge">Gas Safe</div>
+      </div>
+      <div class="hero-card fade-up" style="transition-delay:0.2s">
+        <div class="hero-card-icon">🛁</div>
+        <div class="hero-card-text">
+          <strong>Bathroom Installations</strong>
+          <span>Full supply and fit service</span>
+        </div>
+        <div class="hero-card-badge">Full Fit</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST STRIP -->
+<div class="trust-strip">
+  <div class="trust-item"><span class="icon">⚡</span> Same-day emergency cover</div>
+  <div class="trust-item"><span class="icon">🔥</span> Gas Safe registered</div>
+  <div class="trust-item"><span class="icon">💬</span> Free quotes, no obligation</div>
+  <div class="trust-item"><span class="icon">📍</span> SE London based</div>
+  <div class="trust-item"><span class="icon">✅</span> All work guaranteed</div>
+</div>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="fade-up">
+    <p class="section-label">🔧 What We Do</p>
+    <h2>Plumbing services, done right</h2>
+    <p class="section-intro">Whether it's an urgent leak or a planned installation, we turn up on time, give you a straight price, and get the job done properly.</p>
+  </div>
+
+  <div class="services-grid">
+    <div class="service-card fade-up" style="--gradient: linear-gradient(90deg, #f05a1a, #f57b47);">
+      <span class="service-emoji">🚨</span>
+      <h3>Emergency Call-Out</h3>
+      <p>Burst pipe, major leak or sudden loss of heating? We aim to reach you within 2 hours anywhere in SE London.</p>
+      <span class="service-price">From £95 call-out</span>
+    </div>
+
+    <div class="service-card fade-up" style="transition-delay:0.1s; --gradient: linear-gradient(90deg, #0f2340, #1a3a5c);">
+      <span class="service-emoji">🔥</span>
+      <h3>Boiler Service</h3>
+      <p>Annual boiler service to keep your system efficient, safe and warranty-compliant. Gas Safe registered.</p>
+      <span class="service-price">From £80</span>
+    </div>
+
+    <div class="service-card fade-up" style="transition-delay:0.2s; --gradient: linear-gradient(90deg, #f57b47, #f05a1a);">
+      <span class="service-emoji">💧</span>
+      <h3>Leak Detection &amp; Repair</h3>
+      <p>We find the source and fix it — whether it's a dripping tap, hidden pipe leak or faulty joint.</p>
+      <span class="service-price">From £65</span>
+    </div>
+
+    <div class="service-card fade-up" style="transition-delay:0.3s; --gradient: linear-gradient(90deg, #1a3a5c, #264d78);">
+      <span class="service-emoji">🛁</span>
+      <h3>Bathroom Installation</h3>
+      <p>Full supply and fit — bath, shower, WC and basin. We handle tiling prep, waste and all plumbing connections.</p>
+      <span class="service-price">From £450</span>
+    </div>
+
+    <div class="service-card fade-up" style="transition-delay:0.4s; --gradient: linear-gradient(90deg, #f05a1a, #f57b47);">
+      <span class="service-emoji">♨️</span>
+      <h3>Central Heating</h3>
+      <p>Radiator installation, power flushing, TRV upgrades and full system checks to improve efficiency.</p>
+      <span class="service-price">From £120</span>
+    </div>
+
+    <div class="service-card fade-up" style="transition-delay:0.5s; --gradient: linear-gradient(90deg, #264d78, #0f2340);">
+      <span class="service-emoji">🚿</span>
+      <h3>Shower &amp; Tap Fitting</h3>
+      <p>Electric showers, mixer showers, monobloc taps — supplied or fitted to your own unit.</p>
+      <span class="service-price">From £75</span>
+    </div>
+  </div>
+</section>
+
+<!-- WHY US -->
+<section id="about">
+  <div class="about-inner">
+    <div class="about-left fade-up">
+      <p class="section-label">✅ Why Swift Fix</p>
+      <h2>Straight talking. Quality work.</h2>
+      <p class="section-intro">We've been fixing homes in SE London for over a decade. No call centres, no subcontractors — when you call us, a qualified local plumber picks up and turns up.</p>
+      <div class="perks">
+        <div class="perk">
+          <span class="perk-icon">📞</span>
+          <div class="perk-text">
+            <strong>Direct line to us</strong>
+            <span>No call centres. You speak to the plumber every time.</span>
+          </div>
+        </div>
+        <div class="perk">
+          <span class="perk-icon">💬</span>
+          <div class="perk-text">
+            <strong>Upfront pricing</strong>
+            <span>We quote before we start. No hidden extras, no surprises.</span>
+          </div>
+        </div>
+        <div class="perk">
+          <span class="perk-icon">🔥</span>
+          <div class="perk-text">
+            <strong>Gas Safe registered</strong>
+            <span>All gas work carried out by fully accredited engineers.</span>
+          </div>
+        </div>
+        <div class="perk">
+          <span class="perk-icon">✅</span>
+          <div class="perk-text">
+            <strong>All work guaranteed</strong>
+            <span>12-month guarantee on all parts and labour.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="about-right fade-up" style="transition-delay:0.2s">
+      <div class="about-card">
+        <span class="about-big-emoji">🔧</span>
+        <p>"Called Swift Fix on a Sunday morning with a burst pipe. They were at mine within the hour, sorted it quickly and charged exactly what they quoted. Outstanding."</p>
+        <div class="star-row">★★★★★</div>
+        <p class="review-attribution">4.8 out of 5 — 62 Google reviews</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT / HOURS -->
+<section id="contact">
+  <div class="contact-info fade-up">
+    <p class="section-label">📍 Get In Touch</p>
+    <h2>Call for a free quote</h2>
+    <p class="section-intro">Give us a call and we'll discuss what you need, give you a straight price, and book a time that suits you.</p>
+    <ul class="info-list">
+      <li>
+        <div class="info-icon">📞</div>
+        <div>
+          <strong>Phone</strong>
+          <span><a href="tel:07700900000">07700 900000</a></span>
+        </div>
+      </li>
+      <li>
+        <div class="info-icon">📍</div>
+        <div>
+          <strong>Based in</strong>
+          <span>Lewisham, London SE13 — covering all SE postcodes</span>
+        </div>
+      </li>
+      <li>
+        <div class="info-icon">🚨</div>
+        <div>
+          <strong>Emergencies</strong>
+          <span>Available 7 days — call any time for urgent jobs</span>
+        </div>
+      </li>
+    </ul>
+  </div>
+
+  <div class="fade-up" style="transition-delay:0.15s">
+    <div class="hours-table">
+      <h3>🕐 Working Hours</h3>
+      <div class="hours-row"><span class="day">Monday</span><span class="time">7:30 am – 6:00 pm</span></div>
+      <div class="hours-row"><span class="day">Tuesday</span><span class="time">7:30 am – 6:00 pm</span></div>
+      <div class="hours-row"><span class="day">Wednesday</span><span class="time">7:30 am – 6:00 pm</span></div>
+      <div class="hours-row"><span class="day">Thursday</span><span class="time">7:30 am – 6:00 pm</span></div>
+      <div class="hours-row"><span class="day">Friday</span><span class="time">7:30 am – 6:00 pm</span></div>
+      <div class="hours-row"><span class="day">Saturday</span><span class="time">8:00 am – 2:00 pm</span></div>
+      <div class="hours-row"><span class="day">Sunday</span><span class="emergency">Emergencies only</span></div>
+    </div>
+    <div class="cta-box">
+      <p>Need a plumber? We'll give you a straight, free quote.</p>
+      <a href="tel:07700900000">📞 Call Now — Free Quote</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Swift <span>Fix</span> Plumbing 🔧</div>
+  <div class="footer-copy">Lewisham, London SE13 · 07700 900000 · Gas Safe Registered</div>
+</footer>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
